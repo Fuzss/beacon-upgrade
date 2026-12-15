@@ -4,10 +4,10 @@ import fuzs.beaconupgrade.common.BeaconUpgrade;
 import fuzs.beaconupgrade.common.client.gui.screens.inventory.UpgradedBeaconScreen;
 import fuzs.beaconupgrade.common.handler.BlockConversionHandler;
 import fuzs.beaconupgrade.common.init.ModRegistry;
+import fuzs.beaconupgrade.common.init.ModTags;
 import fuzs.puzzleslib.common.api.client.core.v1.ClientModConstructor;
-import fuzs.puzzleslib.common.api.client.core.v1.context.BlockEntityRenderersContext;
 import fuzs.puzzleslib.common.api.client.core.v1.context.BlockStateResolverContext;
-import fuzs.puzzleslib.common.api.client.core.v1.context.MenuScreensContext;
+import fuzs.puzzleslib.common.api.client.core.v1.context.BuiltInClientContentContext;
 import fuzs.puzzleslib.common.api.client.event.v1.ClientTagsUpdatedCallback;
 import fuzs.puzzleslib.common.api.client.renderer.v1.model.ModelLoadingHelper;
 import fuzs.puzzleslib.common.api.event.v1.core.EventPhase;
@@ -31,7 +31,7 @@ public class BeaconUpgradeClient implements ClientModConstructor {
 
     private static void registerEventHandlers() {
         ClientTagsUpdatedCallback.EVENT.register(EventPhase.FIRST,
-                BlockConversionHandler.onClientTagsUpdated(ModRegistry.UNALTERED_BEACONS_BLOCK_TAG,
+                BlockConversionHandler.onClientTagsUpdated(ModTags.Blocks.UNALTERED_BEACONS_BLOCK_TAG,
                         BeaconUpgrade.BLOCK_PREDICATE)::accept);
     }
 
@@ -58,13 +58,9 @@ public class BeaconUpgradeClient implements ClientModConstructor {
     }
 
     @Override
-    public void onRegisterMenuScreens(MenuScreensContext context) {
-        context.registerMenuScreen(ModRegistry.BEACON_MENU_TYPE.value(), UpgradedBeaconScreen::new);
-    }
-
-    @Override
-    public void onRegisterBlockEntityRenderers(BlockEntityRenderersContext context) {
-        context.registerBlockEntityRenderer(ModRegistry.BEACON_BLOCK_ENTITY_TYPE.value(),
+    public void onRegisterBuiltInClientContent(BuiltInClientContentContext context) {
+        context.registerMenuScreen(ModRegistry.BEACON_MENU_TYPE, UpgradedBeaconScreen::new);
+        context.registerBlockEntityRenderer(ModRegistry.BEACON_BLOCK_ENTITY_TYPE,
                 (BlockEntityRendererProvider.Context _) -> {
                     return new BeaconRenderer<>();
                 });

@@ -13,20 +13,22 @@ import fuzs.beaconupgrade.common.network.client.ServerboundBeaconEffectsMessage;
 import fuzs.beaconupgrade.common.world.inventory.UpgradedBeaconMenu;
 import fuzs.beaconupgrade.common.world.level.block.entity.*;
 import fuzs.puzzleslib.common.api.client.gui.v2.components.AbstractMenuSelectionList;
-import fuzs.puzzleslib.common.api.client.gui.v2.tooltip.TooltipBuilder;
+import fuzs.puzzleslib.common.api.client.gui.v2.screens.inventory.AbstractWidgetsContainerScreen;
+import fuzs.puzzleslib.common.api.client.gui.v3.tooltip.TooltipBuilder;
 import fuzs.puzzleslib.common.api.network.v4.MessageSender;
 import fuzs.puzzleslib.common.api.util.v1.CommonHelper;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMaps;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.*;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.inventory.CyclingSlotBackground;
-import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
@@ -117,6 +119,35 @@ public class UpgradedBeaconScreen extends AbstractWidgetsContainerScreen<Upgrade
 
     private static boolean isPowerTooLow;
     private final CyclingSlotBackground slotBackground = new CyclingSlotBackground(0);
+    private final SlotWidget.TooltipProvider tooltipProvider = (Slot slot, ItemStack item) -> {
+        TooltipFlag tooltipFlag = this.getTooltipFlag();
+        List<Component> originalLines = item.getTooltipLines(Item.TooltipContext.of(this.minecraft.level),
+                this.minecraft.player,
+                tooltipFlag);
+        if (!originalLines.isEmpty()) {
+            List<Component> tooltipLines = new ArrayList<>();
+            BeaconPaymentItem beaconPaymentItem = BeaconPaymentItem.get(item.typeHolder());
+            if (beaconPaymentItem != null) {
+                beaconPaymentItem.addToTooltip(this.getMenu().getPyramidLevels(), tooltipLines::add, tooltipFlag);
+            }
+
+            if (item.getItem() instanceof BlockItem blockItem) {
+                Holder<Block> holder = BuiltInRegistries.BLOCK.wrapAsHolder(blockItem.getBlock());
+                BeaconBaseBlock beaconBaseBlock = BeaconBaseBlock.get(holder);
+                if (beaconBaseBlock != null) {
+                    beaconBaseBlock.addToTooltip(UpgradedBeaconBlockEntity.MAX_PYRAMID_LEVELS,
+                            tooltipLines::add,
+                            tooltipFlag);
+                }
+            }
+
+            List<Component> linesToDisplay = new ArrayList<>(originalLines);
+            linesToDisplay.addAll(1, tooltipLines);
+            return Tooltip.createForItem(linesToDisplay, item);
+        } else {
+            return Tooltip.createForItem(originalLines, item);
+        }
+    };
     private EditBox searchBox;
     private MobEffectSelectionList scrollingList;
     private boolean ignoreTextInput;
@@ -208,7 +239,7 @@ public class UpgradedBeaconScreen extends AbstractWidgetsContainerScreen<Upgrade
         this.addRenderableWidget(this.searchBox);
         this.scrollingList = new MobEffectSelectionList(this.leftPos + 30, this.topPos + 18);
         this.addRenderableWidget(this.scrollingList);
-        this.pyramidLevelsWidget = this.addRenderableOnly(new ItemStackDisplayWidget(this.leftPos + 196,
+        this.pyramidLevelsWidget = new ItemStackDisplayWidget(this.leftPos + 196,
                 this.topPos + 161,
                 this.font,
                 new ItemStack(Items.BEACON)) {
@@ -229,7 +260,8 @@ public class UpgradedBeaconScreen extends AbstractWidgetsContainerScreen<Upgrade
                 this.powerIsTooLowMessage = ComponentUtils.mergeStyles(message,
                         Style.EMPTY.withColor(ChatFormatting.RED));
             }
-        });
+        };
+        this.renderables.add(this.pyramidLevelsWidget);
         this.confirmButton = this.addRenderableWidget(new ImageButton(this.leftPos + BUTTON_OFFSET_X,
                 this.topPos + CONFIRM_BUTTON_OFFSET_Y,
                 SQUARE_BUTTON_SIZE,
@@ -245,8 +277,8 @@ public class UpgradedBeaconScreen extends AbstractWidgetsContainerScreen<Upgrade
             }
 
             @Override
-            public void extractContents(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
-                super.extractContents(guiGraphics, mouseX, mouseY, partialTick);
+            public void extractContents(GuiGraphicsExtractor guiGraphics) {
+                super.extractContents(guiGraphics);
                 this.renderLabel(guiGraphics);
             }
 
@@ -275,7 +307,8 @@ public class UpgradedBeaconScreen extends AbstractWidgetsContainerScreen<Upgrade
                 SQUARE_BUTTON_SIZE,
                 CANCEL_BUTTON_SPRITES,
                 this::clickConfirmButton));
-        this.confirmButton.visible = this.cancelButton.visible = false;
+        this.confirmButton.setVisible(false);
+        this.cancelButton.setVisible(false);
         AbstractWidget abstractWidget = this.addRenderableWidget(new ImageButton(this.leftPos + BUTTON_OFFSET_X,
                 this.topPos + TARGETS_BUTTON_OFFSET_Y,
                 SQUARE_BUTTON_SIZE,
@@ -289,14 +322,15 @@ public class UpgradedBeaconScreen extends AbstractWidgetsContainerScreen<Upgrade
                     }
                 }) {
             @Override
-            public void extractContents(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+            public void extractContents(GuiGraphicsExtractor guiGraphics) {
                 BeaconEffectTargets effectTargets = UpgradedBeaconScreen.this.getMenu().getEffectTargets();
                 this.sprites = EFFECT_TARGET_SPRITES.getOrDefault(effectTargets, PLAYER_BUTTON_SPRITES);
-                super.extractContents(guiGraphics, mouseX, mouseY, partialTick);
+                super.extractContents(guiGraphics);
             }
         });
         TooltipBuilder.create()
-                .setLines(() -> Collections.singletonList(this.getMenu().getEffectTargets().component))
+                .messages(() -> Collections.singletonList(this.getMenu().getEffectTargets().component))
+                .splitLines(false)
                 .build(abstractWidget);
     }
 
@@ -315,27 +349,28 @@ public class UpgradedBeaconScreen extends AbstractWidgetsContainerScreen<Upgrade
         if (this.mobEffects.isEmpty() && this.hasChanged()) {
             meetsStrengthRequirements = true;
             strengthPerAmplifier = -1;
-            this.cancelButton.visible = true;
-            this.confirmButton.visible = false;
+            this.cancelButton.setVisible(true);
+            this.confirmButton.setVisible(false);
         } else {
             meetsStrengthRequirements = this.getMenu().meetsStrengthRequirements(this.mobEffects);
             strengthPerAmplifier = this.getMenu().getStrengthPerAmplifier(this.mobEffects);
-            this.cancelButton.visible = false;
-            this.confirmButton.visible = true;
+            this.cancelButton.setVisible(false);
+            this.confirmButton.setVisible(true);
             this.confirmButton.active = !itemStack.isEmpty() && meetsStrengthRequirements && this.hasChanged();
             this.confirmButton.setMessage(this.getConfirmButtonMessage(strengthPerAmplifier));
         }
 
-        TooltipBuilder tooltipBuilder = TooltipBuilder.create().splitLines(200);
+        List<Component> tooltipLines = new ArrayList<>();
         if (meetsStrengthRequirements) {
-            this.getTooltipLines(itemStack, tooltipBuilder::addLines);
+            this.getTooltipLines(itemStack, tooltipLines::add);
         } else {
-            tooltipBuilder.addLines(Component.translatable(BeaconBaseBlock.PYRAMID_STRENGTH_REQUIREMENT_KEY,
+            tooltipLines.add(Component.translatable(BeaconBaseBlock.PYRAMID_STRENGTH_REQUIREMENT_KEY,
                     strengthPerAmplifier,
                     this.getMenu().getPyramidStrength()).withStyle(ChatFormatting.RED));
-            tooltipBuilder.addLines(BeaconBaseBlock.PYRAMID_STRENGTH_DESCRIPTION_COMPONENT);
+            tooltipLines.add(BeaconBaseBlock.PYRAMID_STRENGTH_DESCRIPTION_COMPONENT);
         }
 
+        TooltipBuilder tooltipBuilder = TooltipBuilder.create().splitLines(200).messages(tooltipLines);
         tooltipBuilder.build(this.confirmButton);
         tooltipBuilder.build(this.cancelButton);
     }
@@ -378,17 +413,18 @@ public class UpgradedBeaconScreen extends AbstractWidgetsContainerScreen<Upgrade
         } else {
             Component pyramidLevelComponent = MobEffectTooltipHelper.getEnchantmentLevel(pyramidLevels);
             this.pyramidLevelsWidget.setMessage(pyramidLevelComponent);
-            TooltipBuilder tooltipBuilder = TooltipBuilder.create(Component.translatable(MobEffectAmplifierEntry.PYRAMID_LEVELS_KEY,
-                    pyramidLevelComponent).withStyle(ChatFormatting.GREEN)).splitLines(200);
+            List<Component> tooltipLines = new ArrayList<>();
+            tooltipLines.add(Component.translatable(MobEffectAmplifierEntry.PYRAMID_LEVELS_KEY, pyramidLevelComponent)
+                    .withStyle(ChatFormatting.GREEN));
             TooltipFlag tooltipFlag = this.getTooltipFlag();
             for (int pyramidLevel = UpgradedBeaconBlockEntity.MIN_PYRAMID_LEVELS;
                  pyramidLevel <= pyramidLevels; pyramidLevel++) {
-                if (!this.getPyramidLevelBonus(pyramidLevel, tooltipBuilder::addLines, tooltipFlag)) {
+                if (!this.getPyramidLevelBonus(pyramidLevel, tooltipLines::add, tooltipFlag)) {
                     break;
                 }
             }
 
-            tooltipBuilder.build(this.pyramidLevelsWidget);
+            TooltipBuilder.create().splitLines(200).messages(tooltipLines).build(this.pyramidLevelsWidget);
         }
     }
 
@@ -414,27 +450,19 @@ public class UpgradedBeaconScreen extends AbstractWidgetsContainerScreen<Upgrade
     }
 
     @Override
-    protected List<Component> getTooltipFromContainerItem(ItemStack itemStack) {
-        List<Component> tooltipLines = new ArrayList<>();
-        TooltipFlag tooltipFlag = this.getTooltipFlag();
-        BeaconPaymentItem beaconPaymentItem = BeaconPaymentItem.get(itemStack.typeHolder());
-        if (beaconPaymentItem != null) {
-            beaconPaymentItem.addToTooltip(this.getMenu().getPyramidLevels(), tooltipLines::add, tooltipFlag);
+    protected void updateSlotWidgets() {
+        List<SlotWidget> widgets = new ArrayList<>();
+
+        for (Slot slot : this.menu.slots) {
+            widgets.add(new SlotWidget(slot,
+                    this.minecraft,
+                    this.imageWidth,
+                    this.leftPos,
+                    this.topPos,
+                    this.tooltipProvider));
         }
 
-        if (itemStack.getItem() instanceof BlockItem item) {
-            Holder<Block> holder = BuiltInRegistries.BLOCK.wrapAsHolder(item.getBlock());
-            BeaconBaseBlock beaconBaseBlock = BeaconBaseBlock.get(holder);
-            if (beaconBaseBlock != null) {
-                beaconBaseBlock.addToTooltip(UpgradedBeaconBlockEntity.MAX_PYRAMID_LEVELS,
-                        tooltipLines::add,
-                        tooltipFlag);
-            }
-        }
-
-        List<Component> tooltipFromContainerItem = super.getTooltipFromContainerItem(itemStack);
-        tooltipFromContainerItem.addAll(1, tooltipLines);
-        return tooltipFromContainerItem;
+        this.setSlotWidgets(widgets);
     }
 
     protected TooltipFlag.Default getTooltipFlag() {
@@ -472,13 +500,14 @@ public class UpgradedBeaconScreen extends AbstractWidgetsContainerScreen<Upgrade
         if (!this.searchBox.isFocused()) {
             if (this.minecraft.options.keyChat.matches(keyEvent)) {
                 this.ignoreTextInput = true;
-                this.searchBox.setFocused(true);
+                this.setFocused(this.searchBox);
                 return true;
             } else {
                 return super.keyPressed(keyEvent);
             }
         } else {
-            boolean isHoveringFilledSlot = this.hoveredSlot != null && this.hoveredSlot.hasItem();
+            SlotWidget hoveredSlot = this.getHoveredSlot();
+            boolean isHoveringFilledSlot = hoveredSlot != null && hoveredSlot.slot().hasItem();
             boolean isNumericKey = InputConstants.getKey(keyEvent).getNumericKeyValue().isPresent();
             if (isHoveringFilledSlot && isNumericKey && this.checkHotbarKeyPressed(keyEvent)) {
                 this.ignoreTextInput = true;
@@ -491,8 +520,7 @@ public class UpgradedBeaconScreen extends AbstractWidgetsContainerScreen<Upgrade
                     }
                     return true;
                 } else {
-                    return this.searchBox.isFocused() && this.searchBox.isVisible() && !keyEvent.isEscape()
-                            || super.keyPressed(keyEvent);
+                    return super.keyPressed(keyEvent);
                 }
             }
         }
@@ -532,15 +560,15 @@ public class UpgradedBeaconScreen extends AbstractWidgetsContainerScreen<Upgrade
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
         isPowerTooLow = false;
-        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(guiGraphics);
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED,
+    public void extractBackground(GuiGraphicsExtractor guiGraphics) {
+        super.extractBackground(guiGraphics);
+        guiGraphics.blit(GuiPipeline.TEXTURED,
                 TEXTURE_LOCATION,
                 this.leftPos,
                 this.topPos,
@@ -551,13 +579,13 @@ public class UpgradedBeaconScreen extends AbstractWidgetsContainerScreen<Upgrade
                 256,
                 256);
         Slot slot = this.getMenu().getSlot(UpgradedBeaconMenu.PAYMENT_SLOT);
-        guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED,
+        guiGraphics.blitSprite(GuiPipeline.TEXTURED,
                 SLOT_SPRITE,
                 this.leftPos + slot.x - 1,
                 this.topPos + slot.y - 1,
                 SQUARE_BUTTON_SIZE,
                 SQUARE_BUTTON_SIZE);
-        this.slotBackground.extractRenderState(this.getMenu(), guiGraphics, partialTick, this.leftPos, this.topPos);
+        this.slotBackground.extractRenderState(this.getMenu(), guiGraphics, this.leftPos, this.topPos);
     }
 
     @Override
@@ -613,9 +641,10 @@ public class UpgradedBeaconScreen extends AbstractWidgetsContainerScreen<Upgrade
                         SQUARE_BUTTON_SIZE,
                         component,
                         UpgradedBeaconScreen.this.font));
-                TooltipBuilder.create(levelBasedEntry.getTooltip(holder))
-                        .splitLines()
-                        .setTooltipPositionerFactory((ClientTooltipPositioner clientTooltipPositioner, AbstractWidget abstractWidget) -> {
+                TooltipBuilder.create()
+                        .messages(levelBasedEntry.getTooltip(holder))
+                        .splitLines(175)
+                        .positioner((ScreenRectangle bounds, boolean isKeyboard, boolean besideCursor) -> {
                             return DefaultTooltipPositioner.INSTANCE;
                         })
                         .build(stringWidget);
@@ -658,14 +687,14 @@ public class UpgradedBeaconScreen extends AbstractWidgetsContainerScreen<Upgrade
             }
 
             @Override
-            public void extractContent(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, boolean hovering, float partialTick) {
-                guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED,
+            public void extractContent(GuiGraphicsExtractor guiGraphics, boolean hovering) {
+                guiGraphics.blitSprite(GuiPipeline.TEXTURED,
                         this.backgroundSprite,
                         this.getContentX(),
                         this.getContentY(),
                         this.getContentWidth(),
                         this.getContentHeight());
-                super.extractContent(guiGraphics, mouseX, mouseY, hovering, partialTick);
+                super.extractContent(guiGraphics, hovering);
                 if (hovering && this.isPowerTooLow) {
                     UpgradedBeaconScreen.setIsPowerTooLow(true);
                 }

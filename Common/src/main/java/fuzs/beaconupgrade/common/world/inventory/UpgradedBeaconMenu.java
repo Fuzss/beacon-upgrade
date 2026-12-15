@@ -58,7 +58,7 @@ public class UpgradedBeaconMenu extends AbstractContainerMenu {
         this.pyramidLevelsData = pyramidLevelsData;
         this.mobEffectsData = mobEffectsData;
         this.levelAccess = levelAccess;
-        this.addSlot(new Slot(this.container, PAYMENT_SLOT, 8, 23) {
+        this.addSlot(new Slot(this.container, PAYMENT_SLOT, 8, 23, Slot.Section.INPUT) {
             @Override
             public boolean mayPlace(ItemStack itemStack) {
                 return BeaconPaymentItem.get(itemStack.typeHolder()) != null;
@@ -82,7 +82,7 @@ public class UpgradedBeaconMenu extends AbstractContainerMenu {
         }
 
         this.addStandardInventorySlots(inventory, 30, 103);
-        this.addSlot(new Slot(inventory, Inventory.SLOT_OFFHAND, 8, 161) {
+        this.addSlot(new Slot(inventory, Inventory.SLOT_OFFHAND, 8, 161, Slot.Section.EQUIPMENT) {
             @Override
             public void setByPlayer(ItemStack newItemStack, ItemStack oldItemStack) {
                 inventory.player.onEquipItem(EquipmentSlot.OFFHAND, oldItemStack, newItemStack);

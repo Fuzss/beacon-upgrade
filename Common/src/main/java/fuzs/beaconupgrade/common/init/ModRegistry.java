@@ -12,17 +12,14 @@ import fuzs.multiloaderdataextensions.common.api.v2.DataMapRegistrar;
 import fuzs.multiloaderdataextensions.common.api.v2.DataMapToken;
 import fuzs.puzzleslib.common.api.attachment.v4.DataAttachmentRegistry;
 import fuzs.puzzleslib.common.api.attachment.v4.DataAttachmentType;
-import fuzs.puzzleslib.common.api.init.v3.registry.RegistryManager;
-import fuzs.puzzleslib.common.api.init.v3.tags.TagFactory;
+import fuzs.puzzleslib.common.api.init.v4.registrar.RegistryManager;
 import fuzs.puzzleslib.common.api.network.v4.PlayerSet;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.tags.TagKey;
 import net.minecraft.util.Unit;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -72,17 +69,6 @@ public class ModRegistry {
                     }
                 }
             });
-
-    static final TagFactory TAGS = TagFactory.make(BeaconUpgrade.MOD_ID);
-    public static final TagKey<Block> UNALTERED_BEACONS_BLOCK_TAG = TAGS.registerBlockTag("unaltered_beacons");
-    public static final TagKey<EntityType<?>> PLAYER_BEACON_TARGETS_ENTITY_TAG = TAGS.registerEntityTypeTag(
-            "player_beacon_targets");
-    public static final TagKey<EntityType<?>> PET_BEACON_TARGETS_ENTITY_TAG = TAGS.registerEntityTypeTag(
-            "pet_beacon_targets");
-    public static final TagKey<EntityType<?>> FRIEND_BEACON_TARGETS_ENTITY_TAG = TAGS.registerEntityTypeTag(
-            "friend_beacon_targets");
-    public static final TagKey<EntityType<?>> ANIMAL_BEACON_TARGETS_ENTITY_TAG = TAGS.registerEntityTypeTag(
-            "animal_beacon_targets");
 
     public static final DataMapToken<Block, BeaconBaseBlock> BEACON_BASE_BLOCKS_DATA_MAP_TYPE = DataMapRegistrar.register(
             BeaconUpgrade.id("beacon_base_blocks"),

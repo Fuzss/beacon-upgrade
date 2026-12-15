@@ -2,7 +2,7 @@ package fuzs.beaconupgrade.common.world.level.block.entity;
 
 import com.mojang.serialization.Codec;
 import fuzs.beaconupgrade.common.BeaconUpgrade;
-import fuzs.beaconupgrade.common.init.ModRegistry;
+import fuzs.beaconupgrade.common.init.ModTags;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.ByIdMap;
@@ -23,25 +23,25 @@ import java.util.function.IntFunction;
 import java.util.function.Predicate;
 
 public enum BeaconEffectTargets implements Predicate<LivingEntity>, StringRepresentable {
-    PLAYERS(ModRegistry.PLAYER_BEACON_TARGETS_ENTITY_TAG) {
+    PLAYERS(ModTags.EntityTypes.PLAYER_BEACON_TARGETS_ENTITY_TAG) {
         @Override
         public boolean isEffectTarget(LivingEntity livingEntity) {
             return livingEntity instanceof Player;
         }
     },
-    PETS(ModRegistry.PET_BEACON_TARGETS_ENTITY_TAG) {
+    PETS(ModTags.EntityTypes.PET_BEACON_TARGETS_ENTITY_TAG) {
         @Override
         public boolean isEffectTarget(LivingEntity livingEntity) {
             return livingEntity instanceof OwnableEntity ownableEntity && ownableEntity.getOwnerReference() != null;
         }
     },
-    FRIENDS(ModRegistry.FRIEND_BEACON_TARGETS_ENTITY_TAG) {
+    FRIENDS(ModTags.EntityTypes.FRIEND_BEACON_TARGETS_ENTITY_TAG) {
         @Override
         public boolean isEffectTarget(LivingEntity livingEntity) {
             return livingEntity instanceof AbstractGolem || livingEntity instanceof AbstractVillager;
         }
     },
-    ANIMALS(ModRegistry.ANIMAL_BEACON_TARGETS_ENTITY_TAG) {
+    ANIMALS(ModTags.EntityTypes.ANIMAL_BEACON_TARGETS_ENTITY_TAG) {
         @Override
         public boolean isEffectTarget(LivingEntity livingEntity) {
             return livingEntity instanceof Animal;

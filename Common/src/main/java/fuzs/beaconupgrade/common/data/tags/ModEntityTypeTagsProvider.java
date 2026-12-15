@@ -1,6 +1,6 @@
 package fuzs.beaconupgrade.common.data.tags;
 
-import fuzs.beaconupgrade.common.init.ModRegistry;
+import fuzs.beaconupgrade.common.init.ModTags;
 import fuzs.puzzleslib.common.api.data.v3.core.DataProviderContext;
 import fuzs.puzzleslib.common.api.data.v3.tags.AbstractTagsProvider;
 import net.minecraft.core.HolderLookup;
@@ -16,9 +16,9 @@ public class ModEntityTypeTagsProvider extends AbstractTagsProvider<EntityType<?
 
     @Override
     public void addTags(HolderLookup.Provider provider) {
-        this.tag(ModRegistry.PLAYER_BEACON_TARGETS_ENTITY_TAG);
-        this.tag(ModRegistry.PET_BEACON_TARGETS_ENTITY_TAG);
-        this.tag(ModRegistry.FRIEND_BEACON_TARGETS_ENTITY_TAG).add(EntityTypeIds.ALLAY);
-        this.tag(ModRegistry.ANIMAL_BEACON_TARGETS_ENTITY_TAG);
+        this.tag(ModTags.EntityTypes.PLAYER_BEACON_TARGETS_ENTITY_TAG);
+        this.tag(ModTags.EntityTypes.PET_BEACON_TARGETS_ENTITY_TAG);
+        this.tag(ModTags.EntityTypes.FRIEND_BEACON_TARGETS_ENTITY_TAG).add(EntityTypeIds.ALLAY);
+        this.tag(ModTags.EntityTypes.ANIMAL_BEACON_TARGETS_ENTITY_TAG);
     }
 }

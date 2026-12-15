@@ -4,6 +4,7 @@ import fuzs.beaconupgrade.common.config.ServerConfig;
 import fuzs.beaconupgrade.common.handler.BlockConversionHandler;
 import fuzs.beaconupgrade.common.handler.FlightEffectHandler;
 import fuzs.beaconupgrade.common.init.ModRegistry;
+import fuzs.beaconupgrade.common.init.ModTags;
 import fuzs.beaconupgrade.common.network.client.ServerboundBeaconEffectsMessage;
 import fuzs.beaconupgrade.common.world.level.block.UpgradedBeaconBlock;
 import fuzs.puzzleslib.common.api.config.v3.ConfigHolder;
@@ -50,11 +51,11 @@ public class BeaconUpgrade implements ModConstructor {
                         UpgradedBeaconBlock::new,
                         MOD_ID));
         AddBlockEntityTypeBlocksCallback.EVENT.register(BlockConversionHandler.onAddBlockEntityTypeBlocks(ModRegistry.BEACON_BLOCK_ENTITY_TYPE));
-        PlayerInteractEvents.USE_BLOCK.register(BlockConversionHandler.onUseBlock(ModRegistry.UNALTERED_BEACONS_BLOCK_TAG,
+        PlayerInteractEvents.USE_BLOCK.register(BlockConversionHandler.onUseBlock(ModTags.Blocks.UNALTERED_BEACONS_BLOCK_TAG,
                 SoundEvents.BEACON_POWER_SELECT,
                 () -> CONFIG.get(ServerConfig.class).convertVanillaBeaconWhenInteracting));
         ServerResourcesLoadCallback.EVENT.register(EventPhase.FIRST,
-                BlockConversionHandler.onServerResourcesLoad(ModRegistry.UNALTERED_BEACONS_BLOCK_TAG,
+                BlockConversionHandler.onServerResourcesLoad(ModTags.Blocks.UNALTERED_BEACONS_BLOCK_TAG,
                         BLOCK_PREDICATE)::accept);
         LivingFallCallback.EVENT.register(FlightEffectHandler::onLivingFall);
         MobEffectEvents.EXPIRE.register(EventPhase.BEFORE, FlightEffectHandler::onMobEffectExpire);

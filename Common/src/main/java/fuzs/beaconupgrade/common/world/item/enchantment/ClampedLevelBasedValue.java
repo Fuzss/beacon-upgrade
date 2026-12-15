@@ -3,7 +3,6 @@ package fuzs.beaconupgrade.common.world.item.enchantment;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.enchantment.LevelBasedValue;
 
 public record ClampedLevelBasedValue(LevelBasedValue value,
@@ -24,7 +23,7 @@ public record ClampedLevelBasedValue(LevelBasedValue value,
 
     @Override
     public float calculate(int level) {
-        return Mth.clamp(this.value.calculate(level), this.min.calculate(level), this.max.calculate(level));
+        return Math.clamp(this.value.calculate(level), this.min.calculate(level), this.max.calculate(level));
     }
 
     @Override
