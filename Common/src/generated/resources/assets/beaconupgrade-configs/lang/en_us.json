@@ -1,0 +1,8 @@
+{
+  "beaconupgrade.configuration.convert_vanilla_beacon_when_interacting": "Convert Vanilla Beacon When Interacting",
+  "beaconupgrade.configuration.convert_vanilla_beacon_when_interacting.button": "Edit",
+  "beaconupgrade.configuration.convert_vanilla_beacon_when_interacting.tooltip": "§eLeftover vanilla beacons will transform when trying to use them.§r\n§6Default Value: true§r",
+  "beaconupgrade.configuration.section.beaconupgrade.server.toml": "%s Server Settings",
+  "beaconupgrade.configuration.section.beaconupgrade.server.toml.title": "%s Server Configuration",
+  "beaconupgrade.configuration.title": "%s Configuration"
+}
